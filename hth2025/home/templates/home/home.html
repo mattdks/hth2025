@@ -3,7 +3,11 @@
 {%block stylesheet%}<link rel="stylesheet" href="{% static 'styles/home.css' %}">{% endblock %}
 
 {% block content %}
-    <h1>This is the home page!</h1>
+    <h1>Locations</h1>
 
-    <div id="map">HI</div>
+    <div id="map"></div>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'scripts/home.js' %}"></script>
 {% endblock %}
