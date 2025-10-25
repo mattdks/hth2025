@@ -3,8 +3,8 @@ from django.http import HttpResponse
 
 # Create your views here.
 
-def home_view(request):
-    return HttpResponse("Welcome to the Home Page!")
+def home_view(response):
+    return render(response, "home/home.html", {})
 
-def about_view(request):
-    return HttpResponse("This is the About Page.")
+def about_view(response):
+    return render(response, "home/about.html", {})
