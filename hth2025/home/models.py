@@ -52,8 +52,12 @@ class Post(models.Model):
         return timezone.now() > self.timestamp + timedelta(minutes=POST_DURATION)
 
 class Response(models.Model):
-    post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    responder = models.ForeignKey(Student, on_delete=models.CASCADE)
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="responses")
+    responder = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="responses_made")
+    status = models.CharField(
+        max_length=20,
+        choices=[("pending", "Pending"), ("confirmed", "Confirmed"), ("canceled", "Canceled")],
+        default="pending"
+    )
     timestamp = models.DateTimeField(auto_now_add=True)
-    status = models.CharField(max_length=20, default="pending")
 

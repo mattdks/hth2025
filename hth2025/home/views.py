@@ -1,14 +1,17 @@
 from django.shortcuts import render, redirect
 from django.http import HttpResponse
-from .forms import RegisterForm, LoginForm, UserInfoForm
+from .forms import RegisterForm, LoginForm, UserInfoForm, PostForm
 from django.utils import timezone
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required, api_view, permission_classes
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from home.models import Post, Student, Location
+from home.models import Post, Student, Location, Response
 from django.http import JsonResponse
 from home.models import Location
+import json
 
 @login_required
 def dashboard_view(response):
@@ -88,33 +91,33 @@ def profile_view(request):
 
 @login_required
 def create_post_view(request):
+    student = Student.objects.get(user=request.user)
+
     if request.method == 'POST':
-        location_code = request.POST.get('location_code')
-        details = request.POST.get('details', '')
+        form = PostForm(request.POST, student=student)
+        if form.is_valid():
+            location = Location.objects.get(code=form.cleaned_data['location_code'])
 
-        student = Student.objects.get(user=request.user)
-        location = Location.objects.get(code=location_code)
+            existing = Post.objects.filter(
+                student=student,
+                status='open',
+                timestamp__gt=timezone.now() - timezone.timedelta(minutes=15)
+            )
+            if existing.exists():
+                return JsonResponse({'error': 'Only one active post is allowed'}, status=400)
 
-        #check if poster already has an active post
-        existing = Post.objects.filter(
-            student=student,
-            status='open',
-            timestamp__gt=timezone.now() - timezone.timedelta(minutes=15)
-        )
-        if existing.exists():
-            return render(request, 'error.html', {'message': 'You already have an active post!'})
+            Post.objects.create(
+                student=student,
+                location=location,
+                details=form.cleaned_data['details'],
+                status='open',
+                timestamp=timezone.now()
+            )
+            return redirect('dashboard')
+    else:
+        form = PostForm(student=student)
 
-        Post.objects.create(
-            student=student,
-            location=location,
-            details=details,
-            status='open',
-            timestamp=timezone.now()
-        )
-        return redirect('home')
-    
-    locations = Location.objects.all()
-    return render(request, 'home/create_post.html', {'locations': locations})
+    return render(request, 'home/create_post.html', {'form': form})
 
 def get_locations(request):
     locations = Location.objects.all()
@@ -156,20 +159,34 @@ def get_posts_by_location(request):
     print("Active posts at location:", data['posts'])
     return JsonResponse(data)
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@require_POST
+@login_required
 def respond_to_post(request):
-    post_id = request.data.get('post_id')
-    post = get_object_or_404(Post, id=post_id)
+    try:
+        data = json.loads(request.body)
+        post_id = data.get('post_id')
+        post = Post.objects.get(id=post_id)
 
-    #prevent responding to your own post
-    if post.user == request.user:
-        return Response({"error": "You cannot respond to your own post."}, status=400)
+        if post.user == request.user:
+            return JsonResponse({'error': 'Cannot respond to your own post'}, status=400)
 
-    response = Response.objects.create(
-        post=post,
-        user=request.user,
-        message="Interested!"  # or whatever you want to capture
-    )
-    return Response({"success": True, "response_id": response.id})
+        Response.objects.create(
+            post=post,
+            responder=request.user.student,
+            status='pending'
+        )
+        return JsonResponse({'success': True, 'response_id': response.id})
 
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+@require_POST
+@login_required
+def delete_post(request):
+    try:
+        post = Post.objects.get(user=request.user.student, is_active=True)
+        post.is_active = False
+        post.save()
+        return JsonResponse({'success': True})
+    except Post.DoesNotExist:
+        return JsonResponse({'error': 'No active post to delete.'}, status=404)

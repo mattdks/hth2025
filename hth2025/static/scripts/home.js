@@ -195,7 +195,6 @@ document.getElementById('closeSidebarBtn').addEventListener('click', () => {
 });
 
 function respondToPost(postId) {
-    // Example: open a modal or send a fetch request
     console.log("Responding to post:", postId);
 
     fetch(`/api/respond/`, {
