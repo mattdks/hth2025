@@ -7,6 +7,6 @@ urlpatterns = [
     path('about/', views.about_view, name='about'),
     path('register/', views.register_view, name='register'),
     path('create_post/', views.create_post_view, name='create'),
-    path('login/', auth_views.LoginView.as_view(template_name='home/login.html'), name='login'),
+    path('login/', views.login_view, name='login'),
 ]
 
