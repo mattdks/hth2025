@@ -19,6 +19,9 @@ const defaultView = {
     zoom: 15.5
 }
 
+// track which location is currently shown in the sidebar (if any)
+let currentLocationCode = null;
+
 var map = L.map('map').setView([42.33630030658416, -71.16838300049551], 15.5);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -123,12 +126,15 @@ toggleBtn.addEventListener('click', () => {
 });
 
 function selectLocation(locationCode) {
+    // remember current location so we can refresh if needed
+    currentLocationCode = locationCode;
     //console.log("Fetching posts for:", locationCode);
     //shrink main panel, open sidebar
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('sidebar').style.display = 'block';
     //get posts by location, add post cards to sidebar
-    fetch(`/api/posts_by_location/?location_code=${locationCode}`)
+    // add a cache-busting timestamp to avoid stale cached responses
+    fetch(`/api/posts_by_location/?location_code=${locationCode}&_=${Date.now()}`)
         .then(response => {
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
@@ -387,14 +393,21 @@ function confirmResponse(responseId) {
 
         // Close the location sidebar and clear its contents so the old post disappears
         const sidebar = document.getElementById('sidebar');
-        if (sidebar) {
-            sidebar.classList.remove('open');
-            sidebar.style.display = 'none';
-        }
         const postList = document.getElementById('postList');
-        if (postList) postList.innerHTML = '';
         const sidebarTitle = document.getElementById('sidebarTitle');
-        if (sidebarTitle) sidebarTitle.textContent = '';
+        // If the sidebar is open and showing the location we last fetched, re-fetch posts for that location
+        if (currentLocationCode && sidebar && sidebar.classList.contains('open')) {
+            // show a quick loading state then re-fetch with cache-buster to ensure server state
+            if (postList) postList.innerHTML = '<p class="text-muted">Refreshing posts...</p>';
+            setTimeout(() => selectLocation(currentLocationCode), 150);
+        } else {
+            if (sidebar) {
+                sidebar.classList.remove('open');
+                sidebar.style.display = 'none';
+            }
+            if (postList) postList.innerHTML = '';
+            if (sidebarTitle) sidebarTitle.textContent = '';
+        }
     })
     .catch(err => {
         console.error("Confirm error:", err);
