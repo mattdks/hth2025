@@ -105,10 +105,12 @@ def dashboard_view(request):
     user_responses_data = [
     {
         'id': resp.id,
-        'student_initials': resp.responder.initials,
-        'class_year': resp.responder.class_year,
-        'major': resp.responder.major,
-        'details': resp.post.details,  # optional: include post context
+        # show the poster's initials (the post the user responded to), not the responder's own initials
+        'student_initials': resp.post.student.initials,
+        'class_year': resp.post.student.class_year,
+        'major': resp.post.student.major,
+        # don't expose full post details to others in lists; this matches the API used by refresh
+        'details': resp.post.details,
         'timestamp': resp.timestamp.isoformat()
     }
     for resp in user_responses
@@ -178,7 +180,8 @@ def get_posts_by_location(request):
             'student_initials': post.student.initials,
             'class_year': post.student.class_year,
             'major': post.student.major,
-            'details': post.details,
+            # Do not expose full details to other users until a poster confirms the match
+            'details_hidden': True,
             'timestamp': post.timestamp.strftime('%Y-%m-%d %H:%M'),
             'is_own_post': post.student.user == request.user  # optional, for button logic
         } for post in posts]
@@ -282,25 +285,14 @@ def get_responses_to_user_posts(request):
     ]
     return JsonResponse({'responses': data})
 
-@require_POST
-@login_required
-def confirm_response(request):
-    data = json.loads(request.body)
-    response_id = data.get('response_id')
-    response = Response.objects.get(id=response_id, post__student=request.user.student)
-
-    responder_name = response.responder.user.get_full_name()
-    post_details = response.post.details
-
-    response.post.delete()
-    response.delete()
-
-    return JsonResponse({
-        'success': True,
-        'responder_name': responder_name,
-        'post_details': post_details
-    })
-
+def full_name(user):
+    name = user.get_full_name()
+    if name:
+        return name
+    #fallbacks
+    if user.first_name or user.last_name:
+        return f"{(user.first_name or '').strip()} {(user.last_name or '').strip()}".strip()
+    return user.username
 
 @require_POST
 @login_required
@@ -323,7 +315,9 @@ def get_user_responses(request):
             'student_initials': response.post.student.initials,
             'class_year': response.post.student.class_year,
             'major': response.post.student.major,
-            'details': response.post.details,
+            # Only reveal full post details to the responder after the poster confirms the match
+            'details': (response.post_details_cached if response.status == 'confirmed' else ''),
+            'details_hidden': (response.status != 'confirmed'),
             'timestamp': response.timestamp.isoformat()
         }
         for response in responses
@@ -341,7 +335,7 @@ def get_incoming_response(request):
     data = {
         'response_id': response.id,
         'responder_initials': response.responder.initials,
-        'responder_fullname': response.responder.user.get_full_name(),
+        'responder_fullname': f"{response.responder.first_name} {response.responder.last_name}".strip(),
         'post_details': response.post.details,
         'post_id': response.post.id,
         'timestamp': response.timestamp.isoformat()
@@ -353,37 +347,49 @@ def get_incoming_response(request):
 def confirm_response(request):
     data = json.loads(request.body)
     response_id = data.get('response_id')
-    response = Response.objects.get(id=response_id, post__student=request.user.student)
+    response = Response.objects.select_related('responder__user', 'post__student__user') \
+        .get(id=response_id, post__student=request.user.student)
 
-    # Notify responder (optional: via socket or polling)
-    # Save confirmation somewhere if needed
+    responder_name = full_name(response.responder.user)
+    post_details = response.post.details
 
-    # Delete post and response
-    response.post.delete()
-    response.delete()
+    # mark confirmed, cache fields, etc.
+    response.status = 'confirmed'
+    response.confirmed_at = timezone.now()
+    response.poster_name_cached = full_name(response.post.student.user)
+    response.post_details_cached = post_details
+    response.save()
 
-    return JsonResponse({'success': True, 'responder_name': response.responder.user.get_full_name()})
+    # mark the post closed instead of deleting it so the confirmed response remains discoverable
+    response.post.status = 'closed'
+    response.post.save()
 
-@require_POST
-@login_required
-def cancel_response(request):
-    data = json.loads(request.body)
-    response_id = data.get('response_id')
-    response = Response.objects.get(id=response_id, post__student=request.user.student)
-
-    response.delete()
-    return JsonResponse({'success': True})
+    return JsonResponse({
+        'success': True,
+        'responder_name': responder_name,
+        'post_details': post_details
+    })
 
 @login_required
 def get_match_confirmation(request):
     student = Student.objects.get(user=request.user)
-    response = Response.objects.filter(responder=student, status='confirmed').first()
 
-    if not response:
+    # Look for any confirmed response for this responder
+    resp = Response.objects.select_related('post__student__user') \
+        .filter(responder=student, status='confirmed') \
+        .order_by('-id') \
+        .first()
+
+    if not resp:
         return JsonResponse({'match': None})
 
-    data = {
-        'poster_name': response.post.student.user.get_full_name(),
-        'post_details': response.post.details
-    }
-    return JsonResponse({'match': data})
+    # Only serve cached details to the responder after poster confirmation
+    poster_name = resp.poster_name_cached or full_name(resp.post.student.user)
+    details = resp.post_details_cached or ''
+
+    return JsonResponse({
+        'match': {
+            'poster_name': poster_name,
+            'post_details': details
+        }
+    })

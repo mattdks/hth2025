@@ -161,10 +161,15 @@ function selectLocation(locationCode) {
                         <button class="btn btn-sm btn-outline-success" onclick="respondToPost(${post.id})">Respond</button>
                     </div>`;
 
+                // Only show full details to the post owner. For others show a placeholder.
+                const detailsHtml = post.is_own_post
+                    ? `<p class="card-text">${post.details || ''}</p>`
+                    : `<p class="card-text text-muted">Details are hidden until the poster confirms a match.</p>`;
+
                 card.innerHTML = `
                     <div class="card-body">
                         <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
-                        <p class="card-text">${post.details}</p>
+                        ${detailsHtml}
                         <small class="text-muted">Posted at ${post.timestamp}</small>
                         ${respondButton}
                     </div>
@@ -219,10 +224,15 @@ function renderUserResponses(responses) {
     responses.forEach(resp => {
         const card = document.createElement('div');
         card.className = 'card mb-2';
+
+        const detailsHtml = resp.details_hidden
+            ? `<p class="card-text text-muted">Details hidden until poster confirms the match.</p>`
+            : `<p class="card-text">${resp.details}</p>`;
+
         card.innerHTML = `
             <div class="card-body">
                 <h5 class="card-title">${resp.student_initials} (${resp.class_year}, ${resp.major})</h5>
-                <p class="card-text">${resp.details}</p>
+                ${detailsHtml}
                 <div class="mt-2">
                     <button class="btn btn-sm btn-outline-danger" onclick="deleteResponse(${resp.id})">Delete Response</button>
                 </div>
@@ -304,7 +314,7 @@ function deletePost(postId) {
 }
 
 function deleteResponse(responseId) {
-    fetch('/api/delete_response/', {
+    fetch('/delete_response/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -312,17 +322,21 @@ function deleteResponse(responseId) {
         },
         body: JSON.stringify({ response_id: responseId })
     })
-    .then(response => response.json())
+    .then(response => {
+        if (!response.ok) throw new Error('Failed to delete response');
+        return response.json();
+    })
     .then(data => {
         if (data.success) {
             alert("Response deleted!");
-            refreshUserResponses(); //optional: re-fetch and re-render
+            refreshUserResponses(); // re-fetch and re-render
         } else {
-            alert(data.error);
+            alert(data.error || 'Could not delete response');
         }
     })
     .catch(error => {
         console.error("Error deleting response:", error);
+        alert('Error deleting response');
     });
 }
 
@@ -349,13 +363,31 @@ function confirmResponse(responseId) {
         },
         body: JSON.stringify({ response_id: responseId })
     })
-    .then(res => res.json())
+    .then(res => {
+        if (!res.ok) throw new Error("Failed to confirm match");
+        return res.json();
+    })
     .then(data => {
-    document.getElementById('responseModalBody').innerHTML = `
-        <p class="text-success">You confirmed the match! ${data.responder_name} has been notified.</p>
-        <p><strong>Your post:</strong> ${data.post_details}</p>
-    `;
-    document.getElementById('responseModalFooter').innerHTML = '';
+        // Use flat keys returned by the backend: responder_name and post_details
+        document.getElementById('responseModalBody').innerHTML = `
+            <p class="text-success">You confirmed the match! ${data.responder_name || 'Responder'} has been notified.</p>
+            <p><strong>Your post:</strong> ${data.post_details || 'Details unavailable'}</p>
+        `;
+        document.getElementById('responseModalFooter').innerHTML = '';
+
+        // Optional: auto-close modal after 3 seconds
+        setTimeout(() => {
+            const modalInstance = bootstrap.Modal.getInstance(document.getElementById('responseModal'));
+            if (modalInstance) modalInstance.hide();
+        }, 3000);
+
+        // Optional: refresh dashboard or responses
+        refreshUserPosts();
+        refreshUserResponses();
+    })
+    .catch(err => {
+        console.error("Confirm error:", err);
+        alert("Something went wrong confirming the match.");
     });
 }
 
@@ -425,19 +457,21 @@ function checkIncomingResponse() {
 setInterval(checkIncomingResponse, 10000);
 
 function checkMatchConfirmation() {
-    fetch('/api/get_match_confirmation/')
-        .then(res => res.json())
-        .then(data => {
-            if (data.match) {
-                const modal = new bootstrap.Modal(document.getElementById('responseModal'));
-                document.getElementById('responseModalBody').innerHTML = `
-                    <p class="text-success">${data.match.poster_name} confirmed your match!</p>
-                    <p><strong>Post details:</strong> ${data.match.post_details}</p>
-                `;
-                document.getElementById('responseModalFooter').innerHTML = '';
-                modal.show();
-            }
-        });
+  fetch('/api/get_match_confirmation/')
+    .then(res => res.json())
+    .then(data => {
+      console.log("Match confirmation data:", data);
+      if (data.match) {
+        const modal = new bootstrap.Modal(document.getElementById('responseModal'));
+        document.getElementById('responseModalBody').innerHTML = `
+          <p class="text-success">Your match was confirmed by <strong>${data.match.poster_name}</strong>!</p>
+          <p><strong>Post details:</strong> ${data.match.post_details}</p>
+        `;
+        document.getElementById('responseModalFooter').innerHTML = '';
+        modal.show();
+      }
+    })
+    .catch(err => console.error("Match confirmation error:", err));
 }
 setInterval(checkMatchConfirmation, 10000);
 

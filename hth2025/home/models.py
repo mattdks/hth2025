@@ -59,4 +59,8 @@ class Response(models.Model):
         default="pending"
     )
     timestamp = models.DateTimeField(auto_now_add=True)
+    # cached fields set when a poster confirms a response so the responder can be notified
+    poster_name_cached = models.CharField(max_length=150, blank=True)
+    post_details_cached = models.TextField(blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
 
