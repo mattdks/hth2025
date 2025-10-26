@@ -10,8 +10,9 @@ from home.models import Post, Student, Location
 from django.http import JsonResponse
 from home.models import Location
 
-def home_view(response):
-    return render(response, "home/home.html", {})
+@login_required
+def dashboard_view(response):
+    return render(response, "home/dashboard.html", {})
 
 def about_view(response):
     return render(response, "home/about.html", {})
@@ -21,7 +22,7 @@ def login_view(request):
         form = LoginForm(request.POST)
         if form.is_valid():
             login(request, form.user)
-            return redirect('home')
+            return redirect('dashboard')
     else:
         form = LoginForm()
     return render(request, "home/login.html", {"form": form})
