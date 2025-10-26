@@ -22,15 +22,29 @@ def login_view(request):
         form = LoginForm()
     return render(request, "home/login.html", {"form": form})
 
-def register_view(response):
-    if response.method == "POST":
-        form = RegisterForm(response.POST)
+def register_view(request):
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
         if form.is_valid():
-            form.save()
+            user = form.save()
+            login(request, user)
+
+            Student.objects.create(
+                user=user,
+                intials="",
+                first_name="",
+                last_name="",
+                class_year=2026,
+                major="",
+                gender="",
+                profile_photo=None
+            )
+
+            return redirect('home')
             
     else:
         form = RegisterForm()
-    return render(response, "home/register.html", {"form":form})
+    return render(request, "home/register.html", {"form":form})
 
 @login_required
 def create_post_view(request):
