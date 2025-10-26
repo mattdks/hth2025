@@ -3,39 +3,43 @@
 {%block stylesheet%}<link rel="stylesheet" href="{% static 'styles/home.css' %}">{% endblock %}
 
 {% block content %}
-    <h1>Campus Locations</h1>
+    <div class="page-wrapper" style="width: 100vw; overflow-x: hidden;">
+        <div class="page-layout d-flex" id="mainLayout" style="margin-top: 100; width: 80vw;">
+            <!--left sidebar-->
+            <div id="userSidebar" class="card p-3 user-sidebar">
+                <h5>Your Posts</h5>
+                <div id="yourPostsList"></div>
+                <hr>
+                <h5>Your Responses</h5>
+                <div id="yourResponsesList"></div>
+            </div>
+            
+            <!--main panel-->
+            <div id="mainPanel" class="flex-grow-1 px-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="mb-0">Campus Locations:</h3>
+                    <button id="toggleViewBtn" class="btn btn-outline-primary">Switch to Map View</button>
+                </div>
+                <div id="listView" style="display: none;">
+                    <ul id="locationList" class="list-group"></ul>
+                </div>
+                <div id="mapView">
+                    <div id="map" style="height: 500px;"></div>
+                </div>
+            </div>
 
-    <div class="page-layout d-flex" id="mainLayout" style="margin-top: 50; width: 50vw;">
-        <!--left sidebar-->
-        <div id="userSidebar" class="card p-3 user-sidebar">
-            <h4>Your Posts</h4>
-            <div id="yourPostsList"></div>
-            <hr>
-            <h4>Your Responses</h4>
-            <div id="yourResponsesList"></div>
-        </div>
-        
-        <!--main panel-->
-        <div id="mainPanel" class="flex-grow-1 px-3">
-            <div class="view-toggle text-right mb-3">
-                <button id="toggleViewBtn" class="btn btn-outline-primary">Switch to Map View</button>
+            <!--right sidebar-->
+            <div id="sidebar" class="card p-3 location-sidebar" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 id="sidebarTitle" class="mb-0">Posts</h5>
+                        <button id="closeSidebarBtn" class="btn btn-sm btn-outline-secondary">&times;</button>
+                    </div>
+                    <div id="postList"></div>
+                </div> 
             </div>
-            <div id="listView" style="display: none;">
-                <h3>Campus Locations</h3>
-                <ul id="locationList" class="list-group"></ul>
-            </div>
-            <div id="mapView">
-                <div id="map" style="height: 500px;"></div>
-            </div>
-        </div>
-
-        <!--right sidebar-->
-        <div id="sidebar" class="card p-3 location-sidebar" style="display: none;">
-                <h4 id="sidebarTitle">Posts</h4>
-                <div id="postList"></div>
-            </div> 
         </div>
     </div>
+    
 
 
 

@@ -179,3 +179,12 @@ function renderUserResponses(responses) {
         list.appendChild(card);
     });
 }
+
+document.getElementById('closeSidebarBtn').addEventListener('click', () => {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.remove('open');
+    sidebar.style.display = 'none';
+
+    const mainPanel = document.getElementById('mainPanel');
+    mainPanel.style.flex = '1 1 auto'; // re-expand naturally
+});

@@ -7,8 +7,8 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         locations = [
     {'code':'TL', 'name':'Tully Cafe', 'latitude':42.33445098176401, 'longitude': -71.16913562797124},
-    {'code':'CB', 'name':'Chocolate Bar (Stokes)', 'latitude':42.33430247508045, 'longitude':-71.1712543326758},
-    {'code':'RT', 'name':'The Rat (Lyons)', 'latitude':42.3348332749909, 'longitude':-71.17123855309578},
+    {'code':'CB', 'name':'The Chocolate Bar', 'latitude':42.33430247508045, 'longitude':-71.1712543326758},
+    {'code':'RT', 'name':'The Rat', 'latitude':42.3348332749909, 'longitude':-71.17123855309578},
     {'code':'LL', 'name':'Lower Live', 'latitude':42.338111793023224, 'longitude':-71.16782851337717},
     {'code':'EN', 'name':"Eagle's Nest", 'latitude':42.33346219457678, 'longitude':-71.17145809442847},
     {'code':'MC', 'name':'McElroy Commons', 'latitude':42.33326812631404, 'longitude':-71.17242290476533},
@@ -17,5 +17,12 @@ class Command(BaseCommand):
     ]
 
         for loc in locations:
-            Location.objects.get_or_create(code=loc['code'], latitude=loc['latitude'], longitude=loc['longitude'], defaults={'name': loc['name']})
+            obj, created = Location.objects.update_or_create(
+                code=loc['code'],
+                defaults={
+                    'name': loc['name'],
+                    'latitude': loc['latitude'],
+                    'longitude': loc['longitude'],
+                }
+            )
         self.stdout.write(self.style.SUCCESS('locations seeded successfully'))
