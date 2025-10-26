@@ -25,7 +25,6 @@ class Student(models.Model):
     class_year = models.CharField(max_length=5, choices=CLASS_YEAR_CHOICES, blank=False)
     major = models.CharField(max_length=50, blank=True)
     gender = models.CharField(max_length=20, choices=GENDER_CHOICES, blank=False)
-    profile_photo = models.ImageField(upload_to='profiles/', null=True, blank=True)
 
     def has_active_response(self):
         return Response.objects.filter(responder=self, status='pending').exists()
