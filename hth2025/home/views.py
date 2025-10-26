@@ -240,3 +240,16 @@ def get_user_posts(request):
         for post in posts
     ]
     return JsonResponse({'posts': data})
+
+@require_POST
+@login_required
+def delete_response(request):
+    try:
+        data = json.loads(request.body)
+        response_id = data.get('response_id')
+        response = Response.objects.get(id=response_id, responder=request.user.student)
+        response.delete()
+        return JsonResponse({'success': True})
+    except Response.DoesNotExist:
+        return JsonResponse({'error': 'Response not found or already deleted.'}, status=404)
+

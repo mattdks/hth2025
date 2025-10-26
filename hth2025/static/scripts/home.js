@@ -1,3 +1,18 @@
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
 const defaultView = {
     lat: 42.33630030658416,
     lon: -71.16838300049551,
@@ -176,24 +191,31 @@ function renderUserPosts(posts) {
     });
 }
 
-function renderUserResponses(responses) {
+function renderUserResponses(responseData) {
+    const responses = Array.isArray(responseData) ? responseData : responseData.responses;
+
+    if (!Array.isArray(responses)) {
+        console.error("Expected array of responses, got:", responses);
+        return;
+    }
+
     const list = document.getElementById('yourResponsesList');
     list.innerHTML = '';
 
-    if (posts.length === 0) {
+    if (responses.length === 0) {
         list.innerHTML = '<p>You have no active responses.</p>';
         return;
     }
 
     responses.forEach(resp => {
-        const data = resp.fields;
+        const data = resp.fields || resp;
         const card = document.createElement('div');
         card.className = 'card mb-2';
         card.innerHTML = `
             <div class="card-body">
                 <h5 class="card-title">${data.student_initials} (${data.class_year}, ${data.major})</h5>
                 <div class="mt-2">
-                    <button class="btn btn-sm btn-outline-danger" onclick="deletePost(${post.pk})">Delete Post</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteResponse(${resp.pk || resp.id})">Delete Response</button>
                 </div>
             </div>
         `;
@@ -269,6 +291,29 @@ function deletePost(postId) {
     })
     .catch(error => {
         console.error("Error deleting post:", error);
+    });
+}
+
+function deleteResponse(responseId) {
+    fetch('/delete_response/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ response_id: responseId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert("Response deleted!");
+            refreshUserResponses(); // optional: re-fetch and re-render
+        } else {
+            alert(data.error);
+        }
+    })
+    .catch(error => {
+        console.error("Error deleting response:", error);
     });
 }
 

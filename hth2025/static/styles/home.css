@@ -53,3 +53,8 @@
     display: block;
 }
 
+headers: {
+    'Content-Type': 'application/json',
+    'X-CSRFToken': getCookie('csrftoken')
+}
+
