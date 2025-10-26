@@ -54,7 +54,6 @@ def register_view(request):
                 class_year="",
                 major="",
                 gender="",
-                profile_photo=None
             )
 
             return redirect('home')

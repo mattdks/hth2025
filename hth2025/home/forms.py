@@ -44,7 +44,7 @@ class RegisterForm(UserCreationForm):
 class UserInfoForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = ['initials', 'first_name', 'last_name', 'class_year', 'major', 'gender', 'profile_photo']
+        fields = ['initials', 'first_name', 'last_name', 'class_year', 'major', 'gender']
 
 class PostForm(forms.Form):
     location_code = forms.ChoiceField(label="Location")
