@@ -11,6 +11,8 @@ from django.core.exceptions import ValidationError
 from home.models import Post, Student, Location, Response
 from django.http import JsonResponse
 from home.models import Location
+from django.core.serializers import serialize
+
 import json
 
 def about_view(response):
@@ -88,6 +90,30 @@ def profile_view(request):
 @login_required
 def dashboard_view(request):
     student = Student.objects.get(user=request.user)
+    user_posts = Post.objects.filter(student=student, status='open', timestamp__gt=timezone.now() - timezone.timedelta(minutes=15))
+    user_responses = Response.objects.filter(responder=student)
+
+    user_posts_data = [
+    {
+        'id': post.id,
+        'student_initials': post.student.initials,
+        'class_year': post.student.class_year,
+        'major': post.student.major,
+        'details': post.details,
+        'timestamp': post.timestamp.isoformat()
+    }
+        for post in user_posts
+    ]
+    user_responses_data = [
+    {
+        'id': resp.id,
+        'student_initials': resp.student.initials,
+        'class_year': resp.student.class_year,
+        'major': resp.student.major,
+        'timestamp': resp.timestamp.isoformat()
+    }
+        for resp in user_responses
+    ]
 
     if request.method == 'POST':
         form = PostForm(request.POST, student=student)
@@ -113,7 +139,16 @@ def dashboard_view(request):
     else:
         form = PostForm(student=student)
 
-    return render(request, 'home/dashboard.html', {'post_form': form, 'student': student})
+    
+    user_posts_json = serialize('json', user_posts, use_natural_foreign_keys=True)
+    user_responses_json = serialize('json', user_responses, use_natural_foreign_keys=True)
+
+    return render(request, 'home/dashboard.html', {
+        'post_form': form,
+        'student': student,
+        'user_posts_json': json.dumps(user_posts_data),
+        'user_responses_json': json.dumps(user_responses_json)
+    })
 
 def get_locations(request):
     locations = Location.objects.all()
@@ -180,9 +215,29 @@ def respond_to_post(request):
 @login_required
 def delete_post(request):
     try:
-        post = Post.objects.get(user=request.user.student, is_active=True)
-        post.is_active = False
+        data = json.loads(request.body)
+        post_id = data.get('post_id')
+        post = Post.objects.get(id=post_id, student=request.user.student)
+        post.status = 'closed'  # or post.delete() if you prefer hard delete
         post.save()
         return JsonResponse({'success': True})
     except Post.DoesNotExist:
-        return JsonResponse({'error': 'No active post to delete.'}, status=404)
+        return JsonResponse({'error': 'Post not found or already deleted.'}, status=404)
+    
+@login_required
+def get_user_posts(request):
+    student = Student.objects.get(user=request.user)
+    posts = Post.objects.filter(student=student, status='open', timestamp__gt=timezone.now() - timezone.timedelta(minutes=15))
+
+    data = [
+        {
+            'id': post.id,
+            'student_initials': post.student.initials,
+            'class_year': post.student.class_year,
+            'major': post.student.major,
+            'details': post.details,
+            'timestamp': post.timestamp.isoformat()
+        }
+        for post in posts
+    ]
+    return JsonResponse({'posts': data})

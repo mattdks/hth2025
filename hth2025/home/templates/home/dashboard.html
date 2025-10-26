@@ -84,4 +84,8 @@
 
 {% block script %}
 <script src="{% static 'scripts/home.js' %}"></script>
+<script>
+  const userPosts = JSON.parse('{{ user_posts_json|escapejs }}');
+  const userResponses = JSON.parse('{{ user_responses_json|escapejs }}');
+</script>
 {% endblock %}

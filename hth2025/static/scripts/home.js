@@ -154,6 +154,12 @@ function selectLocation(locationCode) {
 function renderUserPosts(posts) {
     const list = document.getElementById('yourPostsList');
     list.innerHTML = '';
+
+    if (posts.length === 0) {
+        list.innerHTML = '<p>You have no active posts.</p>';
+        return;
+    }
+
     posts.forEach(post => {
         const card = document.createElement('div');
         card.className = 'card mb-2';
@@ -161,7 +167,9 @@ function renderUserPosts(posts) {
             <div class="card-body">
                 <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
                 <p class="card-text">${post.details}</p>
-                <small class="text-muted">Posted at ${post.timestamp}</small>
+                <div class="mt-2">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deletePost(${post.id})">Delete Post</button>
+                </div>
             </div>
         `;
         list.appendChild(card);
@@ -171,14 +179,22 @@ function renderUserPosts(posts) {
 function renderUserResponses(responses) {
     const list = document.getElementById('yourResponsesList');
     list.innerHTML = '';
+
+    if (posts.length === 0) {
+        list.innerHTML = '<p>You have no active responses.</p>';
+        return;
+    }
+
     responses.forEach(resp => {
+        const data = resp.fields;
         const card = document.createElement('div');
         card.className = 'card mb-2';
         card.innerHTML = `
             <div class="card-body">
-                <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
-                <p class="card-text">${post.details}</p>
-                <small class="text-muted">Posted at ${post.timestamp}</small>
+                <h5 class="card-title">${data.student_initials} (${data.class_year}, ${data.major})</h5>
+                <div class="mt-2">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deletePost(${post.pk})">Delete Post</button>
+                </div>
             </div>
         `;
         list.appendChild(card);
@@ -217,5 +233,47 @@ function respondToPost(postId) {
         console.error("Error submitting response:", error);
     });
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderUserPosts(userPosts);
+    renderUserResponses(userResponses);
+});
+
+function refreshUserPosts() {
+    console.log("Refreshing posts...");
+    fetch('/api/user_posts/')
+        .then(response => response.json())
+        .then(data => {
+            console.log("Fetched posts:", data.posts);
+            renderUserPosts(data.posts);
+        });
+}
+
+function deletePost(postId) {
+    fetch('/delete_post/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ post_id: postId })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert("Post deleted!");
+            refreshUserPosts();
+        } else {
+            alert(data.error);
+        }
+    })
+    .catch(error => {
+        console.error("Error deleting post:", error);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    refreshUserPosts();
+});
 
 
