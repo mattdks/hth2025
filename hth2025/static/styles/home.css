@@ -9,7 +9,7 @@
 .user-sidebar,
 .location-sidebar {
     width: 250px;
-    flex: 0 0 250px; /* fixed width, no grow/shrink */
+    flex: 0 0 280px; /* fixed width, no grow/shrink */
     background-color: #f8f9fa;
     border: 1px solid #ccc;
     max-height: calc(100vh - 100px);
@@ -35,7 +35,7 @@
 .user-section li {
     padding: 6px 10px;
     border-bottom: 1px solid #ddd;
-    font-size: 14px;
+    font-size: 12px;
 }
 
 #map {
