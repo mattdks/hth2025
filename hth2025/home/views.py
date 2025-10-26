@@ -23,15 +23,18 @@ def register_view(response):
 
 def create_post_view(request):
     if request.method == 'POST':
-        student_id = request.POST.get('student_id')
         location_code = request.POST.get('location_code')
         details = request.POST.get('details', '')
 
-        student = Student.objects.get(id=student_id)
+        student = Student.objects.get(user=request.User)
         location = Location.objects.get(code=location_code)
 
         #check if poster already has an active post
-        existing = Post.objects.filter(student=student, status='open', timestamp__gt=timezone.now() - timezone.timedelta(minutes=15))
+        existing = Post.objects.filter(
+            student=student,
+            status='open',
+            timestamp__gt=timezone.now() - timezone.timedelta(minutes=15)
+        )
         if existing.exists():
             return render(request, 'error.html', {'message': 'You already have an active post!'})
 
@@ -43,5 +46,7 @@ def create_post_view(request):
             timestamp=timezone.now()
         )
         return redirect('home')
+    
+    locations = Location.objects.all()
+    return render(request, 'home/create_post.html', {'locations': locations})
 
-    return render(request, 'home/create_post.html', {})
