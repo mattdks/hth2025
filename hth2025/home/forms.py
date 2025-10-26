@@ -15,10 +15,14 @@ class LoginForm(forms.Form):
         password = cleaned_data.get("password")
 
         if email and password:
-            user = authenticate(username=email, password=password)
-            if not user or user.email != email:
-                raise forms.ValidationError("Invalid login credentials")
-            self.user = user
+            try:
+                user_object = User.objects.get(email=email)
+                user = authenticate(username=user_object.username, password=password)
+                if not user:
+                    raise forms.ValidationError("Invalid login credentials")
+                self.user = user
+            except User.DoesNotExist:
+                raise forms.ValidationError("No account found with that email")
         return cleaned_data
 
 

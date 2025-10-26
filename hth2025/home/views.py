@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from home.models import Post, Student, Location
 from django.http import JsonResponse
 from home.models import Location
@@ -30,7 +31,10 @@ def register_view(request):
         form = RegisterForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
-            base_username = form.cleaned_data['email'].split('@')[0]
+            email = form.cleaned_data['email']
+            if User.objects.filter(email=email).exists():
+                raise ValidationError("An account with this email already exists.")
+            base_username = email.split('@')[0]
             counter = 1
             username = base_username
             while User.objects.filter(username=username).exists():
@@ -47,7 +51,7 @@ def register_view(request):
                 initials="",
                 first_name="",
                 last_name="",
-                class_year=2026,
+                class_year="",
                 major="",
                 gender="",
                 profile_photo=None
