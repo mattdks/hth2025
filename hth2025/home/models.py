@@ -64,3 +64,17 @@ class Response(models.Model):
     post_details_cached = models.TextField(blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
 
+
+class ConfirmedMatch(models.Model):
+    """Temporary record created when a poster confirms a response.
+    The responder polls `get_match_confirmation` which returns this data once and then it is removed.
+    This allows deleting the Post and Response immediately while still notifying the responder.
+    """
+    responder = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='confirmed_matches')
+    poster_name = models.CharField(max_length=150)
+    post_details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"ConfirmedMatch to {self.responder} by {self.poster_name}"
+

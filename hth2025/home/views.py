@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_POST
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from home.models import Post, Student, Location, Response
+from home.models import Post, Student, Location, Response, ConfirmedMatch
 from django.http import JsonResponse
 from home.models import Location
 from django.core.serializers import serialize
@@ -353,16 +353,19 @@ def confirm_response(request):
     responder_name = full_name(response.responder.user)
     post_details = response.post.details
 
-    # mark confirmed, cache fields, etc.
-    response.status = 'confirmed'
-    response.confirmed_at = timezone.now()
-    response.poster_name_cached = full_name(response.post.student.user)
-    response.post_details_cached = post_details
-    response.save()
+    # Create a one-time ConfirmedMatch for the responder so we can delete the Post/Response
+    ConfirmedMatch.objects.create(
+        responder=response.responder,
+        poster_name=full_name(response.post.student.user),
+        post_details=post_details
+    )
 
-    # mark the post closed instead of deleting it so the confirmed response remains discoverable
-    response.post.status = 'closed'
-    response.post.save()
+    # Delete the response and its post immediately
+    try:
+        response.post.delete()
+    except Exception:
+        pass
+    response.delete()
 
     return JsonResponse({
         'success': True,
@@ -374,7 +377,20 @@ def confirm_response(request):
 def get_match_confirmation(request):
     student = Student.objects.get(user=request.user)
 
-    # Look for any confirmed response for this responder
+    # Check for any one-time ConfirmedMatch created when a poster confirmed a response
+    cm = ConfirmedMatch.objects.filter(responder=student).order_by('-id').first()
+    if cm:
+        data = {
+            'match': {
+                'poster_name': cm.poster_name,
+                'post_details': cm.post_details
+            }
+        }
+        # remove the one-time record after returning it
+        cm.delete()
+        return JsonResponse(data)
+
+    # Fallback: in case older confirmed responses exist (should be rare after migration)
     resp = Response.objects.select_related('post__student__user') \
         .filter(responder=student, status='confirmed') \
         .order_by('-id') \

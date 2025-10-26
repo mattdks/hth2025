@@ -384,6 +384,17 @@ function confirmResponse(responseId) {
         // Optional: refresh dashboard or responses
         refreshUserPosts();
         refreshUserResponses();
+
+        // Close the location sidebar and clear its contents so the old post disappears
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar) {
+            sidebar.classList.remove('open');
+            sidebar.style.display = 'none';
+        }
+        const postList = document.getElementById('postList');
+        if (postList) postList.innerHTML = '';
+        const sidebarTitle = document.getElementById('sidebarTitle');
+        if (sidebarTitle) sidebarTitle.textContent = '';
     })
     .catch(err => {
         console.error("Confirm error:", err);
@@ -469,10 +480,15 @@ function checkMatchConfirmation() {
         `;
         document.getElementById('responseModalFooter').innerHTML = '';
         modal.show();
+
+        // Immediately refresh responder UI so post/response disappear without manual reload
+        refreshUserResponses();
+        refreshUserPosts();
       }
     })
     .catch(err => console.error("Match confirmation error:", err));
 }
 setInterval(checkMatchConfirmation, 10000);
-
+setInterval(refreshUserResponses, 10000);
+setInterval(refreshUserPosts, 10000);
 
