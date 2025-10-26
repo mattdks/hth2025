@@ -89,28 +89,34 @@ def profile_view(request):
 @login_required
 def dashboard_view(request):
     student = Student.objects.get(user=request.user)
-    user_posts = Post.objects.filter(student=student, status='open', timestamp__gt=timezone.now() - timezone.timedelta(minutes=15))
+    user_posts = Post.objects.filter(
+        student=student,
+        status='open',
+        timestamp__gt=timezone.now() - timezone.timedelta(minutes=15)
+    )
     user_responses = Response.objects.filter(responder=student)
 
     user_posts_data = [
-    {
-        'id': post.id,
-        'student_initials': post.student.initials,
-        'class_year': post.student.class_year,
-        'major': post.student.major,
-        'details': post.details,
-        'timestamp': post.timestamp.isoformat()
-    }
+        {
+            'id': post.id,
+            'student_initials': post.student.initials,
+            'class_year': post.student.class_year,
+            'major': post.student.major,
+            'details': post.details,
+            'timestamp': post.timestamp.isoformat()
+        }
         for post in user_posts
     ]
+
     user_responses_data = [
-    {
-        'id': resp.id,
-        'student_initials': resp.student.initials,
-        'class_year': resp.student.class_year,
-        'major': resp.student.major,
-        'timestamp': resp.timestamp.isoformat()
-    }
+        {
+            'id': resp.id,
+            'student_initials': resp.student.initials,
+            'class_year': resp.student.class_year,
+            'major': resp.student.major,
+            'details': resp.post.details,  # optional: include post context
+            'timestamp': resp.timestamp.isoformat()
+        }
         for resp in user_responses
     ]
 
@@ -138,16 +144,13 @@ def dashboard_view(request):
     else:
         form = PostForm(student=student)
 
-    
-    user_posts_json = serialize('json', user_posts, use_natural_foreign_keys=True)
-    user_responses_json = serialize('json', user_responses, use_natural_foreign_keys=True)
-
     return render(request, 'home/dashboard.html', {
         'post_form': form,
         'student': student,
         'user_posts_json': json.dumps(user_posts_data),
-        'user_responses_json': json.dumps(user_responses_json)
+        'user_responses_json': json.dumps(user_responses_data)
     })
+
 
 def get_locations(request):
     locations = Location.objects.all()
@@ -177,15 +180,16 @@ def get_posts_by_location(request):
     data = {
         'location_name': location.name,
         'posts': [{
+            'id': post.id,  # ✅ Add this line
             'student_initials': post.student.initials,
             'class_year': post.student.class_year,
             'major': post.student.major,
             'details': post.details,
             'timestamp': post.timestamp.strftime('%Y-%m-%d %H:%M'),
+            'is_own_post': post.student.user == request.user  # optional, for button logic
         } for post in posts]
     }
-    print("")
-    
+
     print("Active posts at location:", data['posts'])
     return JsonResponse(data)
 
@@ -195,19 +199,28 @@ def respond_to_post(request):
     try:
         data = json.loads(request.body)
         post_id = data.get('post_id')
+        print("Received post_id:", post_id)
+
+        if post_id is None:
+            return JsonResponse({'error': 'Missing post_id'}, status=400)
+
         post = Post.objects.get(id=post_id)
 
-        if post.user == request.user:
+        if post.student.user == request.user:
             return JsonResponse({'error': 'Cannot respond to your own post'}, status=400)
 
-        Response.objects.create(
+        student = Student.objects.get(user=request.user)
+        response = Response.objects.create(
             post=post,
-            responder=request.user.student,
+            responder=student,
             status='pending'
         )
         return JsonResponse({'success': True, 'response_id': response.id})
-
+    except Post.DoesNotExist:
+        return JsonResponse({'error': 'Post not found'}, status=404)
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return JsonResponse({'error': str(e)}, status=500)
 
 @require_POST
@@ -253,3 +266,58 @@ def delete_response(request):
     except Response.DoesNotExist:
         return JsonResponse({'error': 'Response not found or already deleted.'}, status=404)
 
+@login_required
+def get_responses_to_user_posts(request):
+    student = Student.objects.get(user=request.user)
+    responses = Response.objects.filter(post__student=student, status='pending')
+
+    data = [
+        {
+            'id': response.id,
+            'responder_initials': response.responder.initials,
+            'responder_major': response.responder.major,
+            'responder_class_year': response.responder.class_year,
+            'post_details': response.post.details,
+            'timestamp': response.timestamp.isoformat()
+        }
+        for response in responses
+    ]
+    return JsonResponse({'responses': data})
+
+@require_POST
+@login_required
+def confirm_response(request):
+    data = json.loads(request.body)
+    response_id = data.get('response_id')
+    response = Response.objects.get(id=response_id, post__student=request.user.student)
+    response.status = 'confirmed'
+    response.save()
+    return JsonResponse({'success': True})
+
+@require_POST
+@login_required
+def cancel_response(request):
+    data = json.loads(request.body)
+    response_id = data.get('response_id')
+    response = Response.objects.get(id=response_id, post__student=request.user.student)
+    response.status = 'cancelled'
+    response.save()
+    return JsonResponse({'success': True})
+
+@login_required
+def get_user_responses(request):
+    student = Student.objects.get(user=request.user)
+    responses = Response.objects.filter(responder=student)
+
+    data = [
+        {
+            'id': response.id,
+            'student_initials': response.post.student.initials,
+            'class_year': response.post.student.class_year,
+            'major': response.post.student.major,
+            'details': response.post.details,
+            'timestamp': response.timestamp.isoformat()
+        }
+        for response in responses
+    ]
+    return JsonResponse({'responses': data})

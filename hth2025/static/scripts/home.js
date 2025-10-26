@@ -191,9 +191,7 @@ function renderUserPosts(posts) {
     });
 }
 
-function renderUserResponses(responseData) {
-    const responses = Array.isArray(responseData) ? responseData : responseData.responses;
-
+function renderUserResponses(responses) {
     if (!Array.isArray(responses)) {
         console.error("Expected array of responses, got:", responses);
         return;
@@ -208,14 +206,14 @@ function renderUserResponses(responseData) {
     }
 
     responses.forEach(resp => {
-        const data = resp.fields || resp;
         const card = document.createElement('div');
         card.className = 'card mb-2';
         card.innerHTML = `
             <div class="card-body">
-                <h5 class="card-title">${data.student_initials} (${data.class_year}, ${data.major})</h5>
+                <h5 class="card-title">${resp.student_initials} (${resp.class_year}, ${resp.major})</h5>
+                <p class="card-text">${resp.details}</p>
                 <div class="mt-2">
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteResponse(${resp.pk || resp.id})">Delete Response</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteResponse(${resp.id})">Delete Response</button>
                 </div>
             </div>
         `;
@@ -233,13 +231,13 @@ document.getElementById('closeSidebarBtn').addEventListener('click', () => {
 });
 
 function respondToPost(postId) {
-    console.log("Responding to post:", postId);
+    console.log("respondToPost called with:", postId);  //should show a number
 
-    fetch(`/api/respond/`, {
+    fetch('/api/respond/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRFToken': getCookie('csrftoken') // if using Django
+            'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({ post_id: postId })
     })
@@ -249,7 +247,7 @@ function respondToPost(postId) {
     })
     .then(data => {
         alert("Response submitted!");
-        // optionally re-render responses or update UI
+        refreshUserResponses();
     })
     .catch(error => {
         console.error("Error submitting response:", error);
@@ -307,7 +305,7 @@ function deleteResponse(responseId) {
     .then(data => {
         if (data.success) {
             alert("Response deleted!");
-            refreshUserResponses(); // optional: re-fetch and re-render
+            refreshUserResponses(); //optional: re-fetch and re-render
         } else {
             alert(data.error);
         }
@@ -320,5 +318,54 @@ function deleteResponse(responseId) {
 document.addEventListener('DOMContentLoaded', () => {
     refreshUserPosts();
 });
+
+function checkForIncomingResponses() {
+    fetch('/api/incoming_responses/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.responses.length > 0) {
+                showResponseConfirmationView(data.responses[0]); // or show a list
+            }
+        });
+}
+
+function confirmResponse(responseId) {
+    fetch('/confirm_response/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ response_id: responseId })
+    }).then(() => {
+        alert("Response confirmed!");
+        // update UI
+    });
+}
+
+function cancelResponse(responseId) {
+    fetch('/cancel_response/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ response_id: responseId })
+    }).then(() => {
+        alert("Response cancelled.");
+        // update UI
+    });
+}
+
+function refreshUserResponses() {
+    fetch('/api/user_responses/')
+        .then(response => response.json())
+        .then(data => {
+            renderUserResponses(data.responses);
+        })
+        .catch(error => {
+            console.error("Error refreshing responses:", error);
+        });
+}
 
 
