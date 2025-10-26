@@ -13,8 +13,8 @@ from home.models import Location
 def home_view(response):
     return render(response, "home/home.html", {})
 
-def map_view(response):
-    return render(response, "home/map.html", {})
+def about_view(response):
+    return render(response, "home/about.html", {})
 
 def login_view(request):
     if request.method == "POST":
