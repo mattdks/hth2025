@@ -99,8 +99,8 @@ toggleBtn.addEventListener('click', () => {
 function selectLocation(locationCode) {
     //console.log("Fetching posts for:", locationCode);
     //shrink main panel, open sidebar
-    document.getElementById('mainPanel').style.flex = '0 0 65%';
     document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebar').style.display = 'block';
     //get posts by location, add post cards to sidebar
     fetch(`/api/posts_by_location/?location_code=${locationCode}`)
         .then(response => {
@@ -144,4 +144,38 @@ function selectLocation(locationCode) {
         .catch(error => {
             console.error("Error loading posts:", error);
         });
+}
+
+function renderUserPosts(posts) {
+    const list = document.getElementById('yourPostsList');
+    list.innerHTML = '';
+    posts.forEach(post => {
+        const card = document.createElement('div');
+        card.className = 'card mb-2';
+        card.innerHTML = `
+            <div class="card-body">
+                <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
+                <p class="card-text">${post.details}</p>
+                <small class="text-muted">Posted at ${post.timestamp}</small>
+            </div>
+        `;
+        list.appendChild(card);
+    });
+}
+
+function renderUserResponses(responses) {
+    const list = document.getElementById('yourResponsesList');
+    list.innerHTML = '';
+    responses.forEach(resp => {
+        const card = document.createElement('div');
+        card.className = 'card mb-2';
+        card.innerHTML = `
+            <div class="card-body">
+                <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
+                <p class="card-text">${post.details}</p>
+                <small class="text-muted">Posted at ${post.timestamp}</small>
+            </div>
+        `;
+        list.appendChild(card);
+    });
 }

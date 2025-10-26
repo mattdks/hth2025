@@ -2,18 +2,6 @@
 <html>
 <head>
     <style type="text/css">
-        .sidenav{
-            height: 100%;
-            width: 160px;
-            position: fixed;
-            z-index: 1;
-            top: 0;
-            left: 0;
-            background-color: #ae2a2a;
-            overflow-x: hidden;
-            padding-top: 20px;
-            text-align: center;
-        }
 
         .top-bar {
             width: 100%;
@@ -27,23 +15,31 @@
             box-sizing: border-box;
         }
 
-        .sidenav a {
-            padding: 6px 8px 6px 8px;
-            text-decoration: none;
-            font-size: 25px;
-            color: #000000;
-            display: block;
+        .nav-bar {
+            width: 100%;
+            background-color: #ae2a2a;
+            display: flex;
+            justify-content: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #ccc;
         }
 
-        .sidenav a:hover {
+        .nav-bar a {
+            margin: 0 15px;
+            text-decoration: none;
+            font-size: 18px;
+            color: #ffffff;
+        }
+
+        .nav-bar a:hover {
             color: #f1f1f1;
             text-decoration: none;
         }
 
         .main {
-            margin-left: 160px; /* Same as the width of the sidenav */
-            padding: 0px 10px;
-        }
+            margin: 0;
+            padding: 0;
+    }
 
     </style>
 
@@ -59,12 +55,6 @@
     <title>{% block title %}Chirp{% endblock %}</title>
 </head>
 <body>
-    <div class="sidenav">
-        <a href="/">Home</a>
-        <a href="/about">About</a>
-        <a href="/login">Login</a>
-        <a href="/profile">Profile</a>
-    </div>
 
     <div class="top-bar">
     {% if request.user.is_authenticated %}
@@ -77,6 +67,13 @@
         <a href="{% url 'login' %}">Log in</a> |
         <a href="{% url 'register' %}">Register</a>
     {% endif %}
+    </div>
+
+    <div class="nav-bar">
+        <a href="/">Home</a>
+        <a href="/about">About</a>
+        <a href="/login">Login</a>
+        <a href="/profile">Profile</a>
     </div>
 
     <div id="content", name="content", class="main">

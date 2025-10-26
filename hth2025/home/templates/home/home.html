@@ -5,30 +5,38 @@
 {% block content %}
     <h1>Campus Locations</h1>
 
-    <div class="d-flex" id="mainLayout" style="gap: 20px;">
+    <div class="page-layout d-flex" id="mainLayout" style="margin-top: 50; width: 50vw;">
+        <!--left sidebar-->
+        <div id="userSidebar" class="card p-3 user-sidebar">
+            <h4>Your Posts</h4>
+            <div id="yourPostsList"></div>
+            <hr>
+            <h4>Your Responses</h4>
+            <div id="yourResponsesList"></div>
+        </div>
+        
         <!--main panel-->
-        <div id="mainPanel" style="flex: 1;">
+        <div id="mainPanel" class="flex-grow-1 px-3">
             <div class="view-toggle text-right mb-3">
                 <button id="toggleViewBtn" class="btn btn-outline-primary">Switch to Map View</button>
             </div>
-
             <div id="listView" style="display: none;">
                 <h3>Campus Locations</h3>
                 <ul id="locationList" class="list-group"></ul>
             </div>
-
             <div id="mapView">
                 <div id="map" style="height: 500px;"></div>
             </div>
         </div>
-        <!--sidebar-->
-        <div id="sidebar" class="">
-           <div id="sidebarContent" class="card p-3" style="height: 100%; overflow-y: auto;">
+
+        <!--right sidebar-->
+        <div id="sidebar" class="card p-3 location-sidebar" style="display: none;">
                 <h4 id="sidebarTitle">Posts</h4>
                 <div id="postList"></div>
             </div> 
         </div>
     </div>
+
 
 
     
