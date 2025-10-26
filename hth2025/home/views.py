@@ -58,7 +58,7 @@ def register_view(request):
                 gender="",
             )
 
-            return redirect('home')
+            return redirect('dashboard')
             
     else:
         form = RegisterForm()
@@ -209,6 +209,10 @@ def respond_to_post(request):
         if post.student.user == request.user:
             return JsonResponse({'error': 'Cannot respond to your own post'}, status=400)
 
+        existing = Response.objects.filter(responder=request.user.student, status='pending')
+        if existing.exists():
+            return JsonResponse({'error': 'You already have an active response'}, status=400)
+
         student = Student.objects.get(user=request.user)
         response = Response.objects.create(
             post=post,
@@ -321,3 +325,47 @@ def get_user_responses(request):
         for response in responses
     ]
     return JsonResponse({'responses': data})
+
+@login_required
+def get_incoming_response(request):
+    student = Student.objects.get(user=request.user)
+    response = Response.objects.filter(post__student=student, status='pending').first()
+
+    if not response:
+        return JsonResponse({'response': None})
+
+    data = {
+        'response_id': response.id,
+        'responder_initials': response.responder.initials,
+        'responder_fullname': response.responder.user.get_full_name(),
+        'post_details': response.post.details,
+        'post_id': response.post.id,
+        'timestamp': response.timestamp.isoformat()
+    }
+    return JsonResponse({'response': data})
+
+@require_POST
+@login_required
+def confirm_response(request):
+    data = json.loads(request.body)
+    response_id = data.get('response_id')
+    response = Response.objects.get(id=response_id, post__student=request.user.student)
+
+    # Notify responder (optional: via socket or polling)
+    # Save confirmation somewhere if needed
+
+    # Delete post and response
+    response.post.delete()
+    response.delete()
+
+    return JsonResponse({'success': True, 'responder_name': response.responder.user.get_full_name()})
+
+@require_POST
+@login_required
+def cancel_response(request):
+    data = json.loads(request.body)
+    response_id = data.get('response_id')
+    response = Response.objects.get(id=response_id, post__student=request.user.student)
+
+    response.delete()
+    return JsonResponse({'success': True})

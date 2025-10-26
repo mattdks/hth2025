@@ -348,9 +348,13 @@ function confirmResponse(responseId) {
             'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({ response_id: responseId })
-    }).then(() => {
-        alert("Response confirmed!");
-        // update UI
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById('responseModalBody').innerHTML = `
+            <p class="text-success">You confirmed the match! ${data.responder_name} has been notified.</p>
+        `;
+        document.getElementById('responseModalFooter').innerHTML = '';
     });
 }
 
@@ -362,9 +366,13 @@ function cancelResponse(responseId) {
             'X-CSRFToken': getCookie('csrftoken')
         },
         body: JSON.stringify({ response_id: responseId })
-    }).then(() => {
-        alert("Response cancelled.");
-        // update UI
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById('responseModalBody').innerHTML = `
+            <p class="text-success">You cancelled the match. Your post will remain active until it times out or until you confirm a match. ${data.responder_name} has been notified.</p>
+        `;
+        document.getElementById('responseModalFooter').innerHTML = '';
     });
 }
 
@@ -378,5 +386,40 @@ function refreshUserResponses() {
             console.error("Error refreshing responses:", error);
         });
 }
+
+function showResponseModal(resp) {
+    const body = document.getElementById('responseModalBody');
+    const footer = document.getElementById('responseModalFooter');
+
+    body.innerHTML = `
+        <p><strong>${resp.responder_initials}</strong> would like to meet:</p>
+        <div class="card mb-2">
+            <div class="card-body">
+                <p class="card-text">${resp.post_details}</p>
+            </div>
+        </div>
+        <p class="text-muted">Confirming will send your full name and post details to the other party.</p>
+    `;
+
+    footer.innerHTML = `
+        <button class="btn btn-success" onclick="confirmResponse(${resp.response_id})">Confirm</button>
+        <button class="btn btn-danger" onclick="cancelResponse(${resp.response_id})">Cancel</button>
+    `;
+
+    const modal = new bootstrap.Modal(document.getElementById('responseModal'));
+    modal.show();
+}
+
+function checkIncomingResponse() {
+    fetch('/api/incoming_response/')
+        .then(res => res.json())
+        .then(data => {
+            if (data.response) {
+                showResponseModal(data.response);
+            }
+        });
+}
+setInterval(checkIncomingResponse, 10000);
+
 
 

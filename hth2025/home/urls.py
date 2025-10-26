@@ -16,5 +16,7 @@ urlpatterns = [
     path('delete_response/', views.delete_response, name='delete_response'),
     path('api/user_responses/', views.get_user_responses, name='get_user_responses'),
     path('api/respond/', views.respond_to_post, name='respond_to_post'),
-
+    path('api/get_incoming_response/', views.get_incoming_response, name='get_incoming_response'),
+    path('api/confirm_response/', views.confirm_response, name='confirm_response'),
+    path('api/cancel_response/', views.cancel_response, name='cancel_response'),
 ]
