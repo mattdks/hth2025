@@ -19,20 +19,49 @@
             width: 100%;
             background-color: #ae2a2a;
             display: flex;
-            justify-content: center;
-            padding: 10px 0;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 30px;
             border-bottom: 1px solid #ccc;
+            box-sizing: border-box;
         }
 
-        .nav-bar a {
+        .nav-center {
+            display: flex;
+            justify-content: center;
+            flex-grow: 1;
+        }
+
+        .nav-center a {
             margin: 0 15px;
             text-decoration: none;
             font-size: 18px;
             color: #ffffff;
         }
 
-        .nav-bar a:hover {
-            color: #f1f1f1;
+        .nav-center a:hover {
+            color: #000000;
+            text-decoration: none;
+        }
+
+        .logged-in-buttons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logged-in-buttons a,
+        .logged-in-buttons button {
+            font-size: 16px;
+            color: #ffffff;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .logged-in-buttons a:hover,
+        .logged-in-buttons button:hover {
+            color: #000000;
             text-decoration: none;
         }
 
@@ -61,10 +90,18 @@
 <body>
 
     <div class="nav-bar">
-        <a href="/">Home</a>
+        <div class="nav-center">
+            <a href="/">Home</a>
+            {% if request.user.is_authenticated %}
+                <a href="/dashboard">Chirp!</a>
+                <!-- Show user icon or initials -->
+            {% else %}
+                <!-- Show login/register links -->
+                <a href="{% url 'login' %}">Log in</a>
+            {% endif %}
+        </div>
         {% if request.user.is_authenticated %}
-            <a href="/dashboard">Chirp!</a>
-            <!-- Show user icon or initials -->
+        <div class="logged-in-buttons">
             <div class="user-indicator">
             <a href="/profile">👤 {{ request.user.student.initials }}</a>
             </div>
@@ -72,9 +109,7 @@
                 {% csrf_token %}
                 <button type="submit" class="logout-button">Log out</button>
             </form>
-        {% else %}
-            <!-- Show login/register links -->
-            <a href="{% url 'login' %}">Log in</a>
+        </div>
         {% endif %}
     </div>
 

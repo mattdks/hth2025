@@ -14,7 +14,7 @@
 
 <hr>
 
-<button id="editProfileBtn">Edit Information</button>
+<button id="editProfileBtn" class="btn btn-outline-primary">Edit Information</button>
 
 <div id="editModal" class="modal">
   <div class="modal-content">
@@ -23,7 +23,7 @@
     <form method="post" enctype="multipart/form-data" action="#">
       {% csrf_token %}
       {{ form.as_p }}
-      <button type="submit">Save Changes</button>
+      <button type="submit" class="btn btn-outline-primary">Save Changes</button>
     </form>
   </div>
 </div>
