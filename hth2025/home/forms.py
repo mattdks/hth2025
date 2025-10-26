@@ -61,4 +61,4 @@ class PostForm(forms.Form):
         self.fields['location_code'].choices = [
             (loc.code, loc.name) for loc in Location.objects.all()
         ]
-        self.student = student  # store for template access
+        self.student = student
