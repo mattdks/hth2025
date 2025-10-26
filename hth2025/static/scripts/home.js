@@ -55,11 +55,22 @@ L.control.refocus = function(opts) {
 
 L.control.refocus({position: 'topleft'}).addTo(map);
 
+var eggIcon = L.icon({
+    iconUrl: '/static/images/EggIcon.png',
+    shadowUrl: '/static/images/EggShadow.png',
+
+    iconSize: [28, 34],
+    shadowSize: [19, 21],
+    iconAnchor: [14, 33],
+    shadowAnchor: [0, 20],
+    popupAnchor: [0, -18]
+})
+
 fetch('/api/locations/')
     .then(response => response.json())
     .then(data => {
         data.locations.forEach(loc => {
-            const marker = L.marker([loc.lat, loc.lon])
+            const marker = L.marker([loc.lat, loc.lon], {icon: eggIcon})
                 .addTo(map)
                 .bindPopup(`<strong>${loc.name}</strong>`);
             marker.on('click', () => {
