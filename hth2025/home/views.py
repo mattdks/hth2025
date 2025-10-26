@@ -109,16 +109,16 @@ def dashboard_view(request):
     ]
 
     user_responses_data = [
-        {
-            'id': resp.id,
-            'student_initials': resp.student.initials,
-            'class_year': resp.student.class_year,
-            'major': resp.student.major,
-            'details': resp.post.details,  # optional: include post context
-            'timestamp': resp.timestamp.isoformat()
-        }
-        for resp in user_responses
-    ]
+    {
+        'id': resp.id,
+        'student_initials': resp.responder.initials,
+        'class_year': resp.responder.class_year,
+        'major': resp.responder.major,
+        'details': resp.post.details,  # optional: include post context
+        'timestamp': resp.timestamp.isoformat()
+    }
+    for resp in user_responses
+]
 
     if request.method == 'POST':
         form = PostForm(request.POST, student=student)
@@ -294,9 +294,19 @@ def confirm_response(request):
     data = json.loads(request.body)
     response_id = data.get('response_id')
     response = Response.objects.get(id=response_id, post__student=request.user.student)
-    response.status = 'confirmed'
-    response.save()
-    return JsonResponse({'success': True})
+
+    responder_name = response.responder.user.get_full_name()
+    post_details = response.post.details
+
+    response.post.delete()
+    response.delete()
+
+    return JsonResponse({
+        'success': True,
+        'responder_name': responder_name,
+        'post_details': post_details
+    })
+
 
 @require_POST
 @login_required
@@ -369,3 +379,17 @@ def cancel_response(request):
 
     response.delete()
     return JsonResponse({'success': True})
+
+@login_required
+def get_match_confirmation(request):
+    student = Student.objects.get(user=request.user)
+    response = Response.objects.filter(responder=student, status='confirmed').first()
+
+    if not response:
+        return JsonResponse({'match': None})
+
+    data = {
+        'poster_name': response.post.student.user.get_full_name(),
+        'post_details': response.post.details
+    }
+    return JsonResponse({'match': data})
