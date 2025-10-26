@@ -6,7 +6,6 @@ from home.views import get_locations
 urlpatterns = [
     path('dashboard/', views.dashboard_view, name='dashboard'),
     path('', views.about_view, name='about'),
-    path('create_post/', views.create_post_view, name='create_post'),
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='/'), name='logout'),

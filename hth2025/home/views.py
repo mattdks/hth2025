@@ -13,10 +13,6 @@ from django.http import JsonResponse
 from home.models import Location
 import json
 
-@login_required
-def dashboard_view(response):
-    return render(response, "home/dashboard.html", {})
-
 def about_view(response):
     return render(response, "home/about.html", {})
 
@@ -90,7 +86,7 @@ def profile_view(request):
     return render(request, "home/profile.html", {"student": student, "form": form})
 
 @login_required
-def create_post_view(request):
+def dashboard_view(request):
     student = Student.objects.get(user=request.user)
 
     if request.method == 'POST':
@@ -117,7 +113,7 @@ def create_post_view(request):
     else:
         form = PostForm(student=student)
 
-    return render(request, 'home/create_post.html', {'form': form})
+    return render(request, 'home/dashboard.html', {'post_form': form, 'student': student})
 
 def get_locations(request):
     locations = Location.objects.all()
