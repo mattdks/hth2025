@@ -22,7 +22,7 @@ class Student(models.Model):
     initials = models.CharField(max_length=5, blank=False)
     first_name = models.CharField(max_length=50, blank=False)
     last_name = models.CharField(max_length=50, blank=False)
-    class_year = models.CharField(choices=CLASS_YEAR_CHOICES, blank=False)
+    class_year = models.CharField(max_length=5, choices=CLASS_YEAR_CHOICES, blank=False)
     major = models.CharField(max_length=50, blank=True)
     gender = models.CharField(max_length=20, choices=GENDER_CHOICES, blank=False)
     profile_photo = models.ImageField(upload_to='profiles/', null=True, blank=True)
