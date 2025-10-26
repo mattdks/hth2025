@@ -12,7 +12,7 @@
 <hr>
 
 <h3>Edit Your Info</h3>
-<form method="post" enctype="multipart/form-data">
+<form method="post" enctype="multipart/form-data" action="#">
   {% csrf_token %}
   {{ form.as_p }}
   <button type="submit">Save Changes</button>

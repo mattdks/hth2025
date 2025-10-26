@@ -62,13 +62,21 @@ def register_view(request):
 @login_required
 def profile_view(request):
     student = Student.objects.get(user=request.user)
+    print("Request method:", request.method)
 
     if request.method == "POST":
         form = UserInfoForm(request.POST, request.FILES, instance=student)
         if form.is_valid():
+            print("Hello")
             form.save()
+            print("Saved initials:", student.initials)
+            student.refresh_from_db()
+            print("Reloaded initials:", student.initials)
             return redirect('profile')
+        else:
+            print("Form errors:", form.errors)
     else:
+        
         form = UserInfoForm(instance=student)
 
     return render(request, "home/profile.html", {"student": student, "form": form})
