@@ -14,6 +14,9 @@ class Command(BaseCommand):
             {'username': 'alice', 'initials': 'AL', 'first_name': 'Alice', 'last_name': 'Lee', 'class_year': '2026', 'gender': 'F', 'major': 'CS'},
             {'username': 'bob', 'initials': 'BO', 'first_name': 'Bob', 'last_name': 'Olsen', 'class_year': '2027', 'gender': 'M', 'major': 'ECON'},
             {'username': 'carol', 'initials': 'CA', 'first_name': 'Carol', 'last_name': 'Adams', 'class_year': '2028', 'gender': 'NB', 'major': 'PSYCH'},
+            {'username': 'dirk', 'initials': 'DL', 'first_name': 'Dirk', 'last_name': 'Lee', 'class_year': '2026', 'gender': 'F', 'major': 'CS'},
+            {'username': 'ellie', 'initials': 'EO', 'first_name': 'Ellie', 'last_name': 'Olsen', 'class_year': '2027', 'gender': 'M', 'major': 'ECON'},
+            {'username': 'frankie', 'initials': 'FA', 'first_name': 'Frankie', 'last_name': 'Adams', 'class_year': '2028', 'gender': 'NB', 'major': 'PSYCH'},
         ]
 
         students = []

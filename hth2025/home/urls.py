@@ -11,4 +11,5 @@ urlpatterns = [
     path('login/', views.login_view, name='login'),
     path('profile/', views.profile_view, name='profile'),
     path('api/locations/', get_locations, name='get_locations'),
+    path('api/posts_by_location/', views.get_posts_by_location, name='get_posts_by_location'),
 ]

@@ -123,3 +123,30 @@ def get_locations(request):
         for loc in locations if loc.latitude and loc.longitude
     ]
     return JsonResponse({'locations': data})
+
+#@login_required
+def get_posts_by_location(request):
+    code = request.GET.get('location_code')
+    print("get_posts_by_location called with code:", code)
+    try:
+        location = Location.objects.get(code=code)
+    except Location.DoesNotExist:
+        return JsonResponse({'error': 'Location not found'}, status=404)
+
+    cutoff = timezone.now() - timezone.timedelta(minutes=15)
+    posts = Post.objects.filter(location=location, status='open', timestamp__gt=cutoff)
+
+    data = {
+        'location_name': location.name,
+        'posts': [{
+            'student_initials': post.student.initials,
+            'class_year': post.student.class_year,
+            'major': post.student.major,
+            'details': post.details,
+            'timestamp': post.timestamp.strftime('%Y-%m-%d %H:%M'),
+        } for post in posts]
+    }
+    print("")
+    
+    print("Active posts at location:", data['posts'])
+    return JsonResponse(data)
