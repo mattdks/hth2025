@@ -304,7 +304,7 @@ function deletePost(postId) {
 }
 
 function deleteResponse(responseId) {
-    fetch('/delete_response/', {
+    fetch('/api/delete_response/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -341,7 +341,7 @@ function checkForIncomingResponses() {
 }
 
 function confirmResponse(responseId) {
-    fetch('/confirm_response/', {
+    fetch('/api/confirm_response/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -351,15 +351,16 @@ function confirmResponse(responseId) {
     })
     .then(res => res.json())
     .then(data => {
-        document.getElementById('responseModalBody').innerHTML = `
-            <p class="text-success">You confirmed the match! ${data.responder_name} has been notified.</p>
-        `;
-        document.getElementById('responseModalFooter').innerHTML = '';
+    document.getElementById('responseModalBody').innerHTML = `
+        <p class="text-success">You confirmed the match! ${data.responder_name} has been notified.</p>
+        <p><strong>Your post:</strong> ${data.post_details}</p>
+    `;
+    document.getElementById('responseModalFooter').innerHTML = '';
     });
 }
 
 function cancelResponse(responseId) {
-    fetch('/cancel_response/', {
+    fetch('/api/cancel_response/', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -377,7 +378,7 @@ function cancelResponse(responseId) {
 }
 
 function refreshUserResponses() {
-    fetch('/api/user_responses/')
+    fetch('/api/get_user_responses/')
         .then(response => response.json())
         .then(data => {
             renderUserResponses(data.responses);
@@ -411,9 +412,11 @@ function showResponseModal(resp) {
 }
 
 function checkIncomingResponse() {
-    fetch('/api/incoming_response/')
+    console.log("Polling for incoming response...");
+    fetch('/api/get_incoming_response/')
         .then(res => res.json())
         .then(data => {
+            console.log("Incoming response data:", data);
             if (data.response) {
                 showResponseModal(data.response);
             }
@@ -421,5 +424,21 @@ function checkIncomingResponse() {
 }
 setInterval(checkIncomingResponse, 10000);
 
+function checkMatchConfirmation() {
+    fetch('/api/get_match_confirmation/')
+        .then(res => res.json())
+        .then(data => {
+            if (data.match) {
+                const modal = new bootstrap.Modal(document.getElementById('responseModal'));
+                document.getElementById('responseModalBody').innerHTML = `
+                    <p class="text-success">${data.match.poster_name} confirmed your match!</p>
+                    <p><strong>Post details:</strong> ${data.match.post_details}</p>
+                `;
+                document.getElementById('responseModalFooter').innerHTML = '';
+                modal.show();
+            }
+        });
+}
+setInterval(checkMatchConfirmation, 10000);
 
 
