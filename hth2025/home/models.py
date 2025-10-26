@@ -4,10 +4,10 @@ from datetime import timedelta
 from django.utils import timezone
 
 CLASS_YEAR_CHOICES = [
-    (2026, '2026'),
-    (2027, '2027'),
-    (2028, '2028'),
-    (2029, '2029'),
+    ('2026', '2026'),
+    ('2027', '2027'),
+    ('2028', '2028'),
+    ('2029', '2029'),
 ]
 
 GENDER_CHOICES = [
@@ -22,7 +22,7 @@ class Student(models.Model):
     initials = models.CharField(max_length=5, blank=False)
     first_name = models.CharField(max_length=50, blank=False)
     last_name = models.CharField(max_length=50, blank=False)
-    class_year = models.IntegerField(choices=CLASS_YEAR_CHOICES, blank=False)
+    class_year = models.CharField(choices=CLASS_YEAR_CHOICES, blank=False)
     major = models.CharField(max_length=50, blank=True)
     gender = models.CharField(max_length=20, choices=GENDER_CHOICES, blank=False)
     profile_photo = models.ImageField(upload_to='profiles/', null=True, blank=True)

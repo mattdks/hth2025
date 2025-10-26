@@ -1,6 +1,9 @@
 {% extends './base.html' %}
 {% block title %}Profile{% endblock %}
 
+{% load static %}
+{%block stylesheet%}<link rel="stylesheet" href="{% static 'styles/profile.css' %}">{% endblock %}
+
 {% block content %}
 <h2>Your Profile</h2>
 <p><strong>Name:</strong> {{ student.first_name }} {{ student.last_name }}</p>
@@ -11,10 +14,21 @@
 
 <hr>
 
-<h3>Edit Your Info</h3>
-<form method="post" enctype="multipart/form-data" action="#">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save Changes</button>
-</form>
+<button id="editProfileBtn">Edit Information</button>
+
+<div id="editModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>Edit Profile Information</h2>
+    <form method="post" enctype="multipart/form-data" action="#">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save Changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'scripts/profile.js' %}"></script>
 {% endblock %}
