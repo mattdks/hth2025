@@ -5,6 +5,8 @@ from django.utils import timezone
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from home.models import Post, Student, Location
+from django.http import JsonResponse
+from home.models import Location
 
 def home_view(response):
     return render(response, "home/home.html", {})
@@ -76,3 +78,15 @@ def create_post_view(request):
     locations = Location.objects.all()
     return render(request, 'home/create_post.html', {'locations': locations})
 
+def get_locations(request):
+    locations = Location.objects.all()
+    data = [
+        {
+            'name': loc.name,
+            'code': loc.code,
+            'lat': loc.latitude,
+            'lon': loc.longitude
+        }
+        for loc in locations if loc.latitude and loc.longitude
+    ]
+    return JsonResponse({'locations': data})

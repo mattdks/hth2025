@@ -39,3 +39,16 @@ L.control.refocus = function(opts) {
 };
 
 L.control.refocus({position: 'topleft'}).addTo(map);
+
+fetch('/api/locations/')
+    .then(response => response.json())
+    .then(data => {
+        data.locations.forEach(loc => {
+            const marker = L.marker([loc.lat, loc.lon])
+                .addTo(map)
+                .bindPopup(`<strong>${loc.name}</strong>`);
+        });
+    })
+    .catch(error => {
+        console.error('Error loading locations:', error);
+    });
