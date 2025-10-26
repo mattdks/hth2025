@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from .forms import RegisterForm, LoginForm, UserInfoForm
 from django.utils import timezone
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, api_view, permission_classes
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from home.models import Post, Student, Location
@@ -128,7 +128,7 @@ def get_locations(request):
     ]
     return JsonResponse({'locations': data})
 
-#@login_required
+@login_required
 def get_posts_by_location(request):
     code = request.GET.get('location_code')
     print("get_posts_by_location called with code:", code)
@@ -154,3 +154,21 @@ def get_posts_by_location(request):
     
     print("Active posts at location:", data['posts'])
     return JsonResponse(data)
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def respond_to_post(request):
+    post_id = request.data.get('post_id')
+    post = get_object_or_404(Post, id=post_id)
+
+    #prevent responding to your own post
+    if post.user == request.user:
+        return Response({"error": "You cannot respond to your own post."}, status=400)
+
+    response = Response.objects.create(
+        post=post,
+        user=request.user,
+        message="Interested!"  # or whatever you want to capture
+    )
+    return Response({"success": True, "response_id": response.id})
+

@@ -125,17 +125,22 @@ function selectLocation(locationCode) {
             }
 
             data.posts.forEach(post => {
-                console.log("Rendering post:", post);
                 const card = document.createElement('div');
                 card.className = 'card mb-2';
+
+                // Only show respond button if it's not your own post
+                const respondButton = (post.is_own_post)
+                    ? ''
+                    : `<div class="mt-2">
+                        <button class="btn btn-sm btn-outline-success" onclick="respondToPost(${post.id})">Respond</button>
+                    </div>`;
+
                 card.innerHTML = `
                     <div class="card-body">
                         <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
                         <p class="card-text">${post.details}</p>
                         <small class="text-muted">Posted at ${post.timestamp}</small>
-                        <div class="mt-2">
-                            <button class="btn btn-sm btn-outline-success">Respond</button>
-                        </div>
+                        ${respondButton}
                     </div>
                 `;
                 postList.appendChild(card);
@@ -188,3 +193,30 @@ document.getElementById('closeSidebarBtn').addEventListener('click', () => {
     const mainPanel = document.getElementById('mainPanel');
     mainPanel.style.flex = '1 1 auto'; // re-expand naturally
 });
+
+function respondToPost(postId) {
+    // Example: open a modal or send a fetch request
+    console.log("Responding to post:", postId);
+
+    fetch(`/api/respond/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken') // if using Django
+        },
+        body: JSON.stringify({ post_id: postId })
+    })
+    .then(response => {
+        if (!response.ok) throw new Error("Failed to respond");
+        return response.json();
+    })
+    .then(data => {
+        alert("Response submitted!");
+        // optionally re-render responses or update UI
+    })
+    .catch(error => {
+        console.error("Error submitting response:", error);
+    });
+}
+
+
