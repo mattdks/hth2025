@@ -9,5 +9,6 @@ urlpatterns = [
     path('create_post/', views.create_post_view, name='create'),
     path('register/', views.register_view, name='register'),
     path('login/', views.login_view, name='login'),
+    path('profile/', views.profile_view, name='profile'),
     path('api/locations/', get_locations, name='get_locations'),
 ]

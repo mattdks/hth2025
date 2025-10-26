@@ -1,9 +1,10 @@
 from django.shortcuts import render, redirect
 from django.http import HttpResponse
-from .forms import RegisterForm, LoginForm
+from .forms import RegisterForm, LoginForm, UserInfoForm
 from django.utils import timezone
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from home.models import Post, Student, Location
 from django.http import JsonResponse
 from home.models import Location
@@ -28,12 +29,22 @@ def register_view(request):
     if request.method == "POST":
         form = RegisterForm(request.POST)
         if form.is_valid():
-            user = form.save()
+            user = form.save(commit=False)
+            base_username = form.cleaned_data['email'].split('@')[0]
+            counter = 1
+            username = base_username
+            while User.objects.filter(username=username).exists():
+                username = f"{base_username}{counter}"
+                counter += 1
+            
+            user.username = username
+            user.save()
+
             login(request, user)
 
             Student.objects.create(
                 user=user,
-                intials="",
+                initials="",
                 first_name="",
                 last_name="",
                 class_year=2026,
@@ -47,6 +58,20 @@ def register_view(request):
     else:
         form = RegisterForm()
     return render(request, "home/register.html", {"form":form})
+
+@login_required
+def profile_view(request):
+    student = Student.objects.get(user=request.user)
+
+    if request.method == "POST":
+        form = UserInfoForm(request.POST, request.FILES, instance=student)
+        if form.is_valid():
+            form.save()
+            return redirect('profile')
+    else:
+        form = UserInfoForm(instance=student)
+
+    return render(request, "home/profile.html", {"student": student, "form": form})
 
 @login_required
 def create_post_view(request):

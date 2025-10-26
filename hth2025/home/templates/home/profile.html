@@ -1,0 +1,20 @@
+{% extends './base.html' %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<h2>Your Profile</h2>
+<p><strong>Name:</strong> {{ student.first_name }} {{ student.last_name }}</p>
+<p><strong>Initials:</strong> {{ student.initials }}</p>
+<p><strong>Class Year:</strong> {{ student.class_year }}</p>
+<p><strong>Major:</strong> {{ student.major }}</p>
+<p><strong>Gender:</strong> {{ student.gender }}</p>
+
+<hr>
+
+<h3>Edit Your Info</h3>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save Changes</button>
+</form>
+{% endblock %}
