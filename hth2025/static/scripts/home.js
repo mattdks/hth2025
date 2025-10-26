@@ -47,8 +47,101 @@ fetch('/api/locations/')
             const marker = L.marker([loc.lat, loc.lon])
                 .addTo(map)
                 .bindPopup(`<strong>${loc.name}</strong>`);
+            marker.on('click', () => {
+                selectLocation(loc.code);
+            });
+            const listItem = document.createElement('li');
+            listItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+            listItem.innerHTML = `
+                <span>${loc.name}</span>
+                <button class="btn btn-sm btn-outline-primary" onclick="selectLocation('${loc.code}')">View Posts</button>
+            `;
+            locationList.appendChild(listItem);
         });
     })
     .catch(error => {
         console.error('Error loading locations:', error);
     });
+
+const toggleBtn = document.getElementById('toggleViewBtn');
+const mapView = document.getElementById('mapView');
+const listView = document.getElementById('listView');
+
+function showListView() {
+    mapView.style.display = 'none';
+    listView.style.display = 'block';
+    toggleBtn.textContent = 'Switch to Map View';
+    list = document.getElementById('listView')
+
+}
+
+function showMapView() {
+    listView.style.display = 'none';
+    mapView.style.display = 'block';
+    toggleBtn.textContent = 'Switch to List View';
+}
+
+// Default based on screen width
+if (window.innerWidth < 768) {
+    showListView();
+} else {
+    showMapView();
+}
+
+toggleBtn.addEventListener('click', () => {
+    if (mapView.style.display === 'none') {
+        showMapView();
+    } else {
+        showListView();
+    }
+});
+
+function selectLocation(locationCode) {
+    //console.log("Fetching posts for:", locationCode);
+    //shrink main panel, open sidebar
+    document.getElementById('mainPanel').style.flex = '0 0 65%';
+    document.getElementById('sidebar').classList.add('open');
+    //get posts by location, add post cards to sidebar
+    fetch(`/api/posts_by_location/?location_code=${locationCode}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log("Fetched data:", data);
+
+            const postList = document.getElementById('postList');
+            const sidebarTitle = document.getElementById('sidebarTitle');
+
+            console.log("Clearing post list");
+            sidebarTitle.textContent = `Posts at ${data.location_name}`;
+            postList.innerHTML = '';
+
+            if (data.posts.length === 0) {
+                postList.innerHTML = '<p>No active posts at this location.</p>';
+                return;
+            }
+
+            data.posts.forEach(post => {
+                console.log("Rendering post:", post);
+                const card = document.createElement('div');
+                card.className = 'card mb-2';
+                card.innerHTML = `
+                    <div class="card-body">
+                        <h5 class="card-title">${post.student_initials} (${post.class_year}, ${post.major})</h5>
+                        <p class="card-text">${post.details}</p>
+                        <small class="text-muted">Posted at ${post.timestamp}</small>
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-success">Respond</button>
+                        </div>
+                    </div>
+                `;
+                postList.appendChild(card);
+            });
+        })
+        .catch(error => {
+            console.error("Error loading posts:", error);
+        });
+}
