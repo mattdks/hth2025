@@ -17,13 +17,20 @@
 
         .nav-bar {
             width: 100%;
-            background-color: #ae2a2a;
+            background-color: #8a100b;
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 10px 30px;
+            margin-bottom: 20px;
             border-bottom: 1px solid #ccc;
             box-sizing: border-box;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            color: #dda93e;
         }
 
         .nav-center {
@@ -35,8 +42,8 @@
         .nav-center a {
             margin: 0 15px;
             text-decoration: none;
-            font-size: 18px;
-            color: #ffffff;
+            font-size: 26px;
+            color: #dda93e;
         }
 
         .nav-center a:hover {
@@ -52,8 +59,8 @@
 
         .logged-in-buttons a,
         .logged-in-buttons button {
-            font-size: 16px;
-            color: #ffffff;
+            font-size: 20px;
+            color: #dda93e;
             background: none;
             border: none;
             cursor: pointer;
@@ -63,6 +70,10 @@
         .logged-in-buttons button:hover {
             color: #000000;
             text-decoration: none;
+        }
+
+        #title {
+            text-align: center;
         }
 
         .main {
@@ -90,6 +101,10 @@
 <body>
 
     <div class="nav-bar">
+        <div class="nav-left">
+            <h1 class="mt-2" id="title">Chirp</h1>
+        </div>
+
         <div class="nav-center">
             <a href="/">Home</a>
             {% if request.user.is_authenticated %}
@@ -115,8 +130,6 @@
 
     <div id="content" class="main">
         <div class="content-wrapper" style="max-width: 1400px; margin: 0 auto; padding: 0 15px;">
-            <h1 class="mt-2">Chirp</h1>
-            <hr class="mt-2 mb-4">
             {% block content %}
             {% endblock %}
         </div>
