@@ -16,6 +16,10 @@
     overflow-y: auto;
 }
 
+.btn btn-outline-primary {
+    margin: 2px;
+}
+
 #mainPanel {
     flex: 1 1 auto;
     min-width: 0;
@@ -48,3 +52,4 @@
 #sidebar.open {
     display: block;
 }
+
